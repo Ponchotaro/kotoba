@@ -301,6 +301,18 @@ const DB={db:null,mem:new Map(),urls:new Map(),
   drop(k){const u=this.urls.get(k);if(u){URL.revokeObjectURL(u);this.urls.delete(k)}},
   url(k){if(!this.mem.has(k))return null;if(!this.urls.has(k))this.urls.set(k,URL.createObjectURL(this.mem.get(k)));return this.urls.get(k)}};
 
+/* ---------- 組み込み音声の初回取り込み(audio/ フォルダ → DB) ---------- */
+async function seedBundled(){
+  await Promise.all(FK.map(async f=>{
+    if(DB.mem.has(f.k))return;
+    try{
+      const r=await fetch('audio/'+f.k+'.mp3');
+      if(r.ok)await DB.put(f.k,await r.blob());
+    }catch(e){}
+  }));
+  try{renderFiles()}catch(e){}
+}
+
 /* ---------- 声 ---------- */
 let voices=[];
 const NICE=/Natural|Neural|Premium|Enhanced|プレミアム|拡張/i,FEM=/Nanami|Kyoko|O-ren|Haruka|Ayumi|Mizuki|Sayaka|Aoi|Female|女性|Google 日本語/i;
@@ -660,7 +672,7 @@ $('hai').onclick=success;
 $('lclose').onclick=()=>{stopListen();stopAll()};
 
 paint();
-DB.open().then(()=>DB.load());
+DB.open().then(()=>DB.load()).then(()=>seedBundled());
 if(!cfg.name)openSetup();
 }
 </script>
